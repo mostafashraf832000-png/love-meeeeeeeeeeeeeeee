@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A letter for you</title>
+<meta name="claude:search" content="An animated love letter: tap a sealed envelope, the heart seal breaks, a note types itself, then turns into sparkles and a red rose blooms among falling petals. Dotted art on black.">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--ink:#d9cfc0;color-scheme:dark}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:manipulation}
+button{position:fixed;left:50%;bottom:calc(9% + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:none;border:0;color:var(--ink);font:17px "Courier Prime",Courier,monospace;white-space:nowrap;padding:12px;cursor:pointer;animation:p 2s ease-in-out infinite}
+@keyframes p{50%{opacity:.35}}
+</style></head><body>
+<canvas id="c"></canvas><button id="b">Tap the envelope to open</button>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),btn=document.getElementById('b');
+const L=document.createElement('canvas'),g=L.getContext('2d');
+let W,H,S,ox,oy,dots,start=null,sparks=[],burst=false,ac;
+const R=Math.random,cl=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=cl(v);return v*v*(3-2*v)},seg=(t,a,b)=>ease((t-a)/(b-a));
+function size(){const d=Math.min(devicePixelRatio||1,3);W=c.width=L.width=innerWidth*d;H=c.height=L.height=innerHeight*d;
+ S=Math.min(W/300,H/480);ox=W/2;oy=H/2;
+ const p=document.createElement('canvas'),q=p.getContext('2d'),n=Math.max(3,Math.round(2.3*S)),m=24;p.width=p.height=n*m;
+ for(let i=0;i<m;i++)for(let j=0;j<m;j++){q.fillStyle=`rgba(0,0,0,${.55+R()*.45})`;q.beginPath();q.arc(i*n+n/2,j*n+n/2,n*.5,0,7);q.fill()}
+ dots=g.createPattern(p,'repeat')}
+addEventListener('resize',size);size();
+const bg=Array.from({length:130},()=>({x:R(),y:R(),s:R(),a:R()*7}));
+function path(k,pts,fill,line){k.beginPath();pts.forEach((p,i)=>i?k.lineTo(...p):k.moveTo(...p));k.closePath();if(fill){k.fillStyle=fill;k.fill()}if(line){k.strokeStyle=line;k.lineWidth=2;k.stroke()}}
+function heart(px,py,half){g.save();g.translate(px,py);if(half){g.beginPath();g.rect(half<0?-30:0,-30,30,60);g.clip()}
+ g.beginPath();g.moveTo(0,20);g.bezierCurveTo(-36,-3,-18,-32,0,-12);g.bezierCurveTo(18,-32,36,-3,0,20);
+ const f=g.createRadialGradient(-7,-10,2,0,0,28);f.addColorStop(0,'#e8485c');f.addColorStop(1,'#6d0a22');g.fillStyle=f;g.fill();g.restore()}
+function envelope(t,a){
+ const open=seg(t,1,2),up=seg(t,1.7,3),dy=up*30;
+ g.globalAlpha=a;
+ path(g,[[-105,-65+dy],[105,-65+dy],[105,70+dy],[-105,70+dy]],'#6f6960');
+ if(open>.5)path(g,[[-105,-65+dy],[0,-65+dy-(open-.5)*130],[105,-65+dy]],'#59544c');
+ const ly=-55-up*75+dy;
+ if(up>0)path(g,[[-92,ly],[92,ly],[92,ly+110],[-92,ly+110]],'#e9e0cf','#bfb39c');
+ path(g,[[-105,-65+dy],[0,15+dy],[105,-65+dy],[105,70+dy],[-105,70+dy]],'#827b70','#4d463b');
+ path(g,[[-105,70+dy],[0,-5+dy],[105,70+dy]],'#8c857a','#4d463b');
+ if(open<.5)path(g,[[-105,-65],[0,-65+80*(1-open*2)],[105,-65]],'#9a9286','#4d463b');
+ const br=seg(t,0,1.1);
+ if(!br)heart(0,8,0);else if(br<1){g.globalAlpha=a*(1-br);heart(-br*42,8+br*br*25,-1);heart(br*42,8+br*br*25,1)}
+ g.globalAlpha=1;return ly}
+function leaf(px,py,ang,s){g.save();g.translate(px,py);g.rotate(ang);g.scale(s,s);
+ const p=[[0,0]];for(let i=1;i<=10;i++){const u=i/11;p.push([u*52,-Math.sin(u*3.14)*(17+(i%2)*3)])}p.push([54,0]);
+ for(let i=10;i;i--){const u=i/11;p.push([u*52,Math.sin(u*3.14)*(17+(i%2)*3)])}
+ path(g,p,'#26492f');path(g,[[0,0],[46,0]],null,'#4d7a55');g.restore()}
+function rose(t){
+ const grow=seg(t,8,10),b=seg(t,9.8,13.5);if(!grow)return;
+ const top=190-240*grow,sw=Math.sin(t*.9)*3;
+ g.strokeStyle='#2c5737';g.lineWidth=7;g.beginPath();g.moveTo(8,240);g.quadraticCurveTo(-10,100,sw,top);g.stroke();
+ [[-2,95,3.5,1],[2,135,-.3,1],[-2,103,2.75,.7],[2,142,.4,.7]].forEach(l=>{const s=seg(t,8.6,10.4)*l[3];if(s)leaf(l[0],l[1],l[2],s)});
+ g.save();g.translate(sw,top);const k=seg(t,8.7,9.6);g.scale(k,k);
+ for(let r=0;r<5;r++){
+  const n=r<2?6:5,rad=(14+b*76)*(1-r*.19),h=38-r*3-b*(30-r*9),sq=.2+b*.28;
+  const ps=Array.from({length:n},(_,i)=>i*6.283/n+r*.7+b*.5).sort((u,v)=>Math.sin(u)-Math.sin(v));
+  for(const a of ps){
+   const tx=Math.cos(a)*rad,ty=Math.sin(a)*rad*sq-h,w=rad*(.75-b*.1),nx=-Math.sin(a)*w,ny=Math.cos(a)*w*sq;
+   const f=g.createLinearGradient(0,12,tx,ty);f.addColorStop(0,'#3a0312');f.addColorStop(1,r%2?'#96103a':'#b3194a');
+   g.beginPath();g.moveTo(0,16);
+   g.bezierCurveTo(nx*.8,14+ny,tx+nx,ty+ny+4,tx+nx*.35,ty+ny*.35-3);
+   g.quadraticCurveTo(tx,ty+3,tx-nx*.35,ty-ny*.35-3);
+   g.bezierCurveTo(tx-nx,ty-ny+4,-nx*.8,14-ny,0,16);
+   g.fillStyle=f;g.fill();g.strokeStyle='#d83a69';g.lineWidth=1.3;g.stroke()}}
+ g.restore()}
+const lines=["If I could give you one thing,","I’d let you see yourself","the way I do."],total=lines.join('').length;
+function chime(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+ const m=[57,64,69,72,76,72,53,60,65,69,72,69,48,55,64,67,72,76,55,62,67,71,74,79,81,60,64,67,72,76,79,84,79,76];
+ m.forEach((n,i)=>{const o=ac.createOscillator(),v=ac.createGain(),at=ac.currentTime+i*.56;o.type='triangle';o.frequency.value=440*2**((n-69)/12);
+  v.gain.setValueAtTime(.0001,at);v.gain.exponentialRampToValueAtTime(.14,at+.03);v.gain.exponentialRampToValueAtTime(.0001,at+2);o.connect(v).connect(ac.destination);o.start(at);o.stop(at+2.1)})}catch(e){}}
+function go(){const now=performance.now();if(start!==null&&now-start<21000)return;start=now;burst=false;sparks=[];btn.hidden=true;chime()}
+btn.onclick=go;c.onclick=go;
+function frame(now){
+ const e=start===null?0:(now-start)/1000,t=e<6.6?e:Math.max(6.6,e-5);
+ x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,W,H);
+ bg.forEach((p,i)=>{const petal=i<40;if(petal&&start===null)return;
+  const px=p.x*W+Math.sin(now/1400+p.a)*14*S,py=petal?((p.y+now/1000*(.015+p.s*.025))%1)*H:p.y*H;
+  x.fillStyle=petal?`rgba(150,16,52,${.35+p.s*.5})`:`rgba(220,210,200,${.15+.3*Math.abs(Math.sin(now/900+p.a))})`;
+  x.beginPath();x.ellipse(px,py,(petal?2+p.s*3:p.s)*S,(petal?1.5+p.s*1.5:p.s)*S,p.a+(petal?now/900:0),0,7);x.fill()});
+ g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);g.setTransform(S,0,0,S,ox,oy);
+ let ly=0;if(t<7.4)ly=envelope(t,1);rose(t);
+ g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='destination-in';g.fillStyle=dots;g.fillRect(0,0,W,H);
+ x.drawImage(L,0,0);x.setTransform(S,0,0,S,ox,oy);
+ if(t>2.8&&t<7.4){let n=Math.floor(cl((t-3)/3.2)*total);x.font='700 15px "Courier Prime",Courier,monospace';x.textAlign='left';x.globalAlpha=seg(t,2.8,3.2);x.fillStyle='#fbf6ea';x.fillRect(-142,-172,284,112);
+  lines.forEach((s,i)=>{const part=s.slice(0,Math.max(0,n)),cur=n>=0&&n<s.length;n-=s.length;x.fillStyle=i==2?'#8c0f2e':'#14100c';
+   const lx=-x.measureText(s).width/2;x.fillText(part+(cur&&now%800<500?'|':''),lx,-136+i*26)});x.globalAlpha=1}
+ if(t>12.8){x.globalAlpha=seg(t,12.8,14.3);x.font='italic bold 30px Georgia,serif';x.textAlign='center';x.fillStyle='#fff0f3';x.shadowColor='#e0245e';x.shadowBlur=14*S;x.fillText('I really love you.',0,-168);x.shadowBlur=0;
+  for(let i=0;i<45;i++){const k=((i*.618+(t-12.8)*(.08+i%5*.015))%1),hx=(i*83%270)-135+Math.sin(t*1.5+i)*6,hy=-148+k*130,s=3+i%4*1.6;
+   x.globalAlpha=seg(t,12.8,14.3)*(1-k);x.fillStyle=['#ff4f86','#e0245e','#ff9ab8'][i%3];x.beginPath();x.moveTo(hx,hy+s);x.bezierCurveTo(hx-s*2,hy-s*.3,hx-s,hy-s*1.6,hx,hy-s*.5);x.bezierCurveTo(hx+s,hy-s*1.6,hx+s*2,hy-s*.3,hx,hy+s);x.fill()}
+  x.globalAlpha=1}
+ if(t>=7.4&&!burst){burst=true;for(let i=0;i<1800;i++)sparks.push({x:(R()-.5)*190,y:-130+R()*220,u:(R()-.5)*60,v:-20-R()*80,life:1+R()*1.8,c:['#f3e6d2','#ff4f86','#c4134a','#ffc2d4'][i%4]})}
+ const dt=1/60;sparks.forEach(p=>{if(p.life<=0)return;p.life-=dt;p.x+=(p.u-p.x*.5*cl(t-8))*dt;p.y+=p.v*dt;p.v+=25*dt;
+  x.globalAlpha=cl(p.life);x.fillStyle=p.c;x.fillRect(p.x,p.y,1.8,1.8)});x.globalAlpha=1;
+ if(t>16&&btn.hidden){btn.textContent='Tap to see it again';btn.hidden=false}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></body></html>
